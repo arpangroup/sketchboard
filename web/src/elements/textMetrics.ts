@@ -44,16 +44,21 @@ export function wrapText(text: string, maxWidth: number, fontSize: number, famil
   const limit = Math.max(fontSize, maxWidth);
   const out: string[] = [];
   for (const para of text.split('\n')) {
-    let line = '';
-    for (const raw of para.split(' ')) {
+    // spaces typed at the start of a line are indentation: keep them (only lines made by wrapping start flush)
+    const lead = para.match(/^ */)![0];
+    let line = lead;
+    let started = false;
+    for (const raw of para.slice(lead.length).split(' ')) {
       let word = raw;
-      const candidate = line ? `${line} ${word}` : word;
+      const candidate = started ? `${line} ${word}` : line + word;
       if (width(candidate) <= limit) {
         line = candidate;
+        started = true;
         continue;
       }
-      if (line) out.push(line);
+      if (started) out.push(line);
       line = '';
+      started = true;
       // a single word wider than the line is broken across lines
       while (width(word) > limit && word.length > 1) {
         let n = word.length - 1;
@@ -187,6 +192,8 @@ export function layoutRuns(runs: readonly StyledRun[], maxWidth: number | null, 
     const first = para[0]?.frags[0];
     const hang = marker && first && maxWidth !== null ? w(first, marker) : 0;
     let paraLines = 0;
+    // spaces typed at the start of a line are indentation: kept, unlike spaces where a line wraps
+    let started = false;
     const indentNow = () => gap + (paraLines > 0 ? hang : 0);
     const curLimit = () => Math.max(fontSize, limit - indentNow());
     const flush = () => {
@@ -202,10 +209,12 @@ export function layoutRuns(runs: readonly StyledRun[], maxWidth: number | null, 
         pendingSpace = tok;
         continue;
       }
-      const spaceW = pendingSpace && line.length ? tokWidth(pendingSpace) : 0;
+      const keepSpace = !!pendingSpace && (line.length > 0 || !started || maxWidth === null);
+      const spaceW = keepSpace ? tokWidth(pendingSpace!) : 0;
       const wordW = tokWidth(tok);
+      started = true;
       if (lineW + spaceW + wordW <= curLimit() || !line.length) {
-        if (pendingSpace && (line.length || maxWidth === null)) {
+        if (pendingSpace && keepSpace) {
           line.push(...pendingSpace.frags);
           lineW += tokWidth(pendingSpace);
         }
@@ -230,7 +239,7 @@ export function layoutRuns(runs: readonly StyledRun[], maxWidth: number | null, 
       }
       pendingSpace = null;
     }
-    if (pendingSpace && maxWidth === null) {
+    if (pendingSpace && (maxWidth === null || !started)) {
       line.push(...pendingSpace.frags);
       lineW += tokWidth(pendingSpace);
     }

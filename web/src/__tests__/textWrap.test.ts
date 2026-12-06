@@ -5,6 +5,8 @@ import type { TextElement } from '../core/types';
 import { createText } from '../elements/factory';
 import { elementRegistry } from '../elements/registry';
 import { textBoxLines, textBoxSize } from '../elements/textMetrics';
+import { wrapText } from '../elements/textMetrics';
+import { layoutRuns } from '../elements/textMetrics';
 import { fromExcalidraw, toExcalidraw } from '../persistence/excalidraw';
 
 const SENTENCE = 'Feed generation fans out new posts to every follower timeline';
@@ -50,5 +52,25 @@ describe('text wrapping', () => {
     expect((ex.text as string).split('\n').length).toBeGreaterThan(2);
     const back = fromExcalidraw(JSON.parse(JSON.stringify(out))).scene.elements[0] as TextElement;
     expect(back).toMatchObject({ type: 'text', text: SENTENCE, fixedWidth: true, width: 160 });
+  });
+});
+
+describe('indentation at the start of a line', () => {
+  const art = 'Top 3 per partition\n          |\n          v\n    Global Top 3\n\n1. G = 1500';
+  const indents = (lines: string[]) => lines.map((l) => l.match(/^ */)![0].length);
+
+  it('is kept when a box wraps (plain text)', () => {
+    expect(indents(wrapText(art.replace('1. ', ''), 600, 20, 'code'))).toEqual([0, 10, 10, 4, 0, 0]);
+  });
+
+  it('is kept when a box wraps (lists / formatted text)', () => {
+    const lines = layoutRuns([{ text: art, bold: false, italic: false, underline: false }], 600, 20, 'code').lines.map((l) => l.map((f) => f.text).join(''));
+    expect(indents(lines)).toEqual([0, 10, 10, 4, 0, 0]);
+  });
+
+  it('only on the typed line: a line made by wrapping starts flush', () => {
+    expect(wrapText('    indented words that keep going on', 200, 20, 'code')).toEqual(['    indented words', 'that keep going on']);
+    const rich = layoutRuns([{ text: '    indented words that keep going on', bold: false, italic: false, underline: false }], 200, 20, 'code');
+    expect(rich.lines.map((l) => l.map((f) => f.text).join(''))).toEqual(['    indented words', 'that keep going on']);
   });
 });
