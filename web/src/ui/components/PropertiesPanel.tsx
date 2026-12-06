@@ -985,6 +985,13 @@ function NumberInput(p: { value: number; min: number; max: number; onCommit: (v:
   );
 }
 
+/** Quick font buttons: hand-drawn, a clean sans serif, and monospace (lines up text, ASCII diagrams, code). */
+const QUICK_FONTS = [
+  { id: 'hand', label: 'Hand', title: 'Kalam — the hand-drawn look' },
+  { id: 'normal', label: 'Sans', title: 'Inter — clean and readable' },
+  { id: 'code', label: 'Mono', title: 'JetBrains Mono — every character the same width, so spaces line text up (ASCII diagrams, code)' },
+] as const;
+
 /** Font dropdown (grouped, each name previewed in its own font) + "Custom font…" for any Google/installed font. */
 function FontPicker({ value, onChange }: { value: string; onChange: (family: string) => void }) {
   const known = isKnownFont(value);
@@ -1000,6 +1007,27 @@ function FontPicker({ value, onChange }: { value: string; onChange: (family: str
   const groups = [...new Set(FONT_OPTIONS.map((f) => f.group))];
   return (
     <div className="sb-font-picker">
+      {/* one click for the three kinds people reach for most; every other font is in the list below */}
+      <div className="sb-font-quick" role="radiogroup" aria-label="Font style">
+        {QUICK_FONTS.map((q) => (
+          <button
+            key={q.id}
+            role="radio"
+            aria-checked={!showCustom && value === q.id}
+            className={`sb-font-quick__btn ${!showCustom && value === q.id ? 'is-active' : ''}`}
+            style={{ fontFamily: fontCss(q.id) }}
+            title={q.title}
+            // keep the text editor's selection while typing
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setShowCustom(false);
+              onChange(q.id);
+            }}
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
       <select
         className="sb-input sb-select"
         value={showCustom ? '__custom' : value}

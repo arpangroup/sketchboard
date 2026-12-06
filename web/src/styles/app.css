@@ -1483,6 +1483,32 @@ button:focus:not(:focus-visible) {
   display: grid;
   gap: 6px;
 }
+.sb-font-quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.sb-font-quick__btn {
+  height: 32px;
+  padding: 0 4px;
+  border: 1px solid var(--sb-island-border);
+  border-radius: 8px;
+  background: var(--sb-bg);
+  color: var(--sb-text);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.sb-font-quick__btn:hover {
+  background: var(--sb-hover);
+}
+.sb-font-quick__btn.is-active {
+  border-color: var(--sb-accent);
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent);
+}
 .sb-select {
   height: 34px;
   font-size: 14px;
